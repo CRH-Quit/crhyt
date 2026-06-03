@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firebase Public Chat</title>
+<style>
+body{margin:0;font-family:Arial;background:#111;color:white}
+#login{text-align:center;padding:40px;margin-top:60px}
+#chat{display:none}
+.warning{color:orange}
+input{padding:12px;border:none;border-radius:6px}
+button{padding:12px;border:none;border-radius:6px;cursor:pointer}
+.top{background:#222;padding:15px;text-align:center;font-size:22px}
+#messages{height:75vh;overflow-y:auto;padding:10px}
+.message{background:#222;padding:10px;margin:5px 0;border-radius:8px;word-wrap:break-word}
+.bottom{display:flex;gap:10px;padding:10px}
+.bottom input{flex:1}
+</style>
+</head>
+<body>
+
+<div id="login">
+<h1>Public Chat</h1>
+<p class="warning">Don't use your real name.</p>
+<input id="username" placeholder="Username">
+<button onclick="enterChat()">Enter Chat</button>
+</div>
+
+<div id="chat">
+<div class="top">Public Chat Room</div>
+<div id="messages"></div>
+<div class="bottom">
+<input id="message" placeholder="Type message...">
+<button onclick="sendMessage()">Send</button>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_FIREBASE_CONFIG_HERE",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.enterChat = function(){
+ const name=document.getElementById("username").value.trim();
+ if(!name) return alert("Enter a username");
+ localStorage.setItem("username",name);
+ startChat();
+}
+
+window.sendMessage = async function(){
+ const text=document.getElementById("message").value.trim();
+ if(!text) return;
+
+ await addDoc(collection(db,"messages"),{
+   user:localStorage.getItem("username"),
+   text:text,
+   time:Date.now()
+ });
+
+ document.getElementById("message").value="";
+}
+
+function startChat(){
+ document.getElementById("login").style.display="none";
+ document.getElementById("chat").style.display="block";
+
+ const q=query(collection(db,"messages"),orderBy("time"));
+
+ onSnapshot(q,(snap)=>{
+   const box=document.getElementById("messages");
+   box.innerHTML="";
+
+   snap.forEach((doc)=>{
+      const d=doc.data();
+      const div=document.createElement("div");
+      div.className="message";
+      div.innerHTML="<b>"+d.user+"</b>: "+d.text;
+      box.appendChild(div);
+   });
+
+   box.scrollTop=box.scrollHeight;
+ });
+}
+
+document.addEventListener("keydown",(e)=>{
+ if(e.key==="Enter" && document.activeElement.id==="message"){
+   sendMessage();
+ }
+});
+
+if(localStorage.getItem("username")){
+ startChat();
+}
+</script>
+</body>
+</html>
